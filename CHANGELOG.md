@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1.1
+
+- Climb auto-swap keeps the climbing field while the grade is greyed, so a slow steep grind or a stop mid-climb no longer swaps the slots back and forth
+- Tire alerts only during a ride, recording or paused: a tire softening with the bike parked, or air let out at the pump, no longer pops up a low pressure or rapid loss alert
+- The tire alert banner sits centered, with the same margin on both sides
+
 ## 4.1.0
 
 New data fields and slots:

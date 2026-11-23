@@ -13,7 +13,8 @@ under its own package, `io.github.aryeh95.barberfish`.
   would drop.
 - **Climb-triggered slot auto-swap**: every HUD column and Double half has an "On climbs" setting
   that swaps it to another field when on a Karoo Climber segment or when smoothed road grade
-  reaches 4.0% (releasing below 2.5%).
+  reaches 4.0% (releasing below 2.5%). While the grade is greyed, slow or stopped, the slot keeps
+  its current field.
 - **Custom elevation profile tap-cycle distance scales**: in the HUD elevation profile (and
   standalone Profile card), enter any comma-separated list of distances in your profile's unit
   (`mi` or `km`, e.g. `1, 3, 5, 10` or `1, 2, 5, 8`) to customize both the Lookahead selector and
@@ -29,7 +30,8 @@ under its own package, `io.github.aryeh95.barberfish`.
     single cell or slot, each value colored independently against its own target.
 - **Tire Alert Overlay**, under Tire alerts: watches Outrider front and rear streams in the
   background and shows an alert banner over ride or map pages on rapid pressure loss (PSI/min) or
-  critical red-band low pressure.
+  critical red-band low pressure, during a ride only (recording or paused), so a tire softening
+  overnight or air let out at the pump does not set it off.
 - **Speed slot threshold coloring**: Speed slots in the HUD and Doubles support the same Fixed /
   Avg total / Avg moving threshold coloring as the standalone Speed field.
 - **Backup & restore**, under Backup & restore: exports or imports all Barberfish+ preferences as a

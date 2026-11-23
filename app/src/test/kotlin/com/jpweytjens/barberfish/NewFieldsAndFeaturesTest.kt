@@ -319,6 +319,19 @@ class NewFieldsAndFeaturesTest {
         climbing = climbSwapReducer(climbing, onRouteClimb = false, GradeReading.Fresh(2.4f))
         assertFalse(climbing)
 
+        // A greyed (stale) grade keeps the state: a slow steep grind or a stop mid-climb does not
+        // swap the slots back, and a stale reading never starts a climb either.
+        climbing = climbSwapReducer(climbing, onRouteClimb = false, GradeReading.Fresh(6.0f))
+        assertTrue(climbing)
+        climbing = climbSwapReducer(climbing, onRouteClimb = false, GradeReading.Stale(6.0f))
+        assertTrue(climbing)
+        climbing = climbSwapReducer(climbing, onRouteClimb = false, GradeReading.Unavailable)
+        assertTrue(climbing)
+        climbing = climbSwapReducer(climbing, onRouteClimb = false, GradeReading.Fresh(1.0f))
+        assertFalse(climbing)
+        climbing = climbSwapReducer(climbing, onRouteClimb = false, GradeReading.Stale(8.0f))
+        assertFalse(climbing)
+
         // Preview states swap Speed -> VAM on steep climb moments and keep Speed on flat moments.
         val swapSlot = HUDSlotConfig(field = HUDSlotField.Speed, climbSwapField = HUDSlotField.Vam)
         val previews = HUDSlotSource.previewStates(swapSlot, TimeConfig(), metricProfile, zones)

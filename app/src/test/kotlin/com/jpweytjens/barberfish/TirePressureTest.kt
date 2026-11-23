@@ -297,4 +297,27 @@ class TirePressureTest {
         assertNotNull(low)
         assertEquals(TireAlertKind.LOW_PRESSURE, low!!.kind)
     }
+
+    @Test
+    fun `tire leak detector stays quiet off the bike and starts fresh with the ride`() {
+        val cfg =
+            TireAlertConfig(
+                enabled = true,
+                unit = TirePressureUnit.PSI,
+                dropRatePsiPerMin = 2.0,
+                frontTarget = 65.0,
+                rearTarget = 68.0,
+                bandPercent = 8.0,
+            )
+        val detector = TireLeakDetector(TirePosition.REAR, cfg)
+        // Letting air out at the pump, no ride: a fast drop to a critically low pressure.
+        assertNull(detector.onSample(80.0, nowMs = 0L, riding = false))
+        assertNull(detector.onSample(45.0, nowMs = 30_000L, riding = false))
+        // The ride starts at the new pressure: the drop before it is not a leak.
+        assertNull(detector.onSample(68.0, nowMs = 60_000L, riding = true))
+        assertNull(detector.onSample(68.0, nowMs = 90_000L, riding = true))
+        // A real leak during the ride still alerts.
+        val rapid = detector.onSample(65.0, nowMs = 120_000L, riding = true)
+        assertEquals(TireAlertKind.RAPID_DROP, rapid!!.kind)
+    }
 }

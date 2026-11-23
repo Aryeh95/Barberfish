@@ -59,6 +59,10 @@ internal fun isOnRouteClimbSegment(
  * Hysteresis reducer deciding whether a HUD/Double slot's climb override is active: active while
  * inside a route climb segment, or when smoothed road gradient reaches [CLIMB_SWAP_ON_PCT] until it
  * drops below [CLIMB_SWAP_OFF_PCT].
+ *
+ * Only a fresh gradient changes the state. The smoother greys (stale) whenever it has no current
+ * value, typically on a slow steep grind or a stop mid-climb, and treating that as "not climbing"
+ * swapped the slots back and forth on exactly the climbs the swap is for.
  */
 internal fun climbSwapReducer(
     wasClimbing: Boolean,
@@ -68,7 +72,7 @@ internal fun climbSwapReducer(
     val pct = (grade as? GradeReading.Fresh)?.percent
     return when {
         onRouteClimb -> true
-        pct == null -> false
+        pct == null -> wasClimbing
         wasClimbing -> pct >= CLIMB_SWAP_OFF_PCT
         else -> pct >= CLIMB_SWAP_ON_PCT
     }

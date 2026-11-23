@@ -21,10 +21,15 @@ import com.jpweytjens.barberfish.datatype.shared.FieldColor
 import com.jpweytjens.barberfish.datatype.shared.formatFixed
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.models.DataType
+import io.hammerhead.karooext.models.RideState
 import io.hammerhead.karooext.models.StreamState
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 import timber.log.Timber
 
 enum class TireAlertKind(val badge: String) {
@@ -53,14 +58,23 @@ internal class TireLeakDetector(
     private val samples = ArrayDeque<Pair<Long, Double>>()
     private var lastAlertMs: Long = Long.MIN_VALUE / 2
 
-    fun onSample(rawValue: Double, nowMs: Long): TireAlert? {
-        if (nowMs - lastAlertMs < COOLDOWN_MS) {
-            record(rawValue, nowMs)
+    /**
+     * The alert, if any, for a pressure reading at [nowMs]. Only during a ride ([riding]): off the
+     * bike a slowly softening tire, or letting air out at the pump, would read as low pressure or
+     * rapid loss, so readings outside a ride are dropped and the history starts again with the
+     * ride.
+     */
+    fun onSample(rawValue: Double, nowMs: Long, riding: Boolean = true): TireAlert? {
+        if (!riding) {
+            samples.clear()
             return null
         }
-        val psi = rawValue / config.unit.fromPsi
+        val coolingDown = nowMs - lastAlertMs < COOLDOWN_MS
         record(rawValue, nowMs)
-        val alert = rapidDropAlert(rawValue, psi, nowMs) ?: lowPressureAlert(rawValue)
+        val psi = rawValue / config.unit.fromPsi
+        val alert =
+            if (coolingDown) null
+            else rapidDropAlert(rawValue, psi, nowMs) ?: lowPressureAlert(rawValue)
         if (alert != null) lastAlertMs = nowMs
         return alert
     }
@@ -163,16 +177,17 @@ private class TireAlertView(context: Context, private val alert: TireAlert) : Vi
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val availW = MeasureSpec.getSize(widthMeasureSpec).toFloat()
-        val margin = dp(6f)
         val headerH = dp(28f)
         val valueH = valuePaint.fontMetrics.let { it.descent - it.ascent }
         val totalH = (headerH + pad * 2 + valueH).toInt()
-        val totalW = (availW - margin * 2).coerceAtLeast(1f).toInt()
-        setMeasuredDimension(totalW, totalH)
+        // The view spans the window; the panel sits inside it with an equal margin each side.
+        setMeasuredDimension(availW.toInt().coerceAtLeast(1), totalH)
     }
 
     override fun onDraw(canvas: Canvas) {
-        val w = measuredWidth.toFloat()
+        val margin = dp(6f)
+        canvas.translate(margin, 0f)
+        val w = (measuredWidth - margin * 2).coerceAtLeast(1f)
         val h = measuredHeight.toFloat()
         val r = dp(6f)
         val headerH = dp(28f)
@@ -262,31 +277,39 @@ internal suspend fun runTireAlertOverlay(context: Context, karooSystem: KarooSys
     val overlay = TireAlertOverlay(context)
     try {
         context.streamTireAlertConfig().collectLatest { cfg ->
-            if (!cfg.enabled) {
-                overlay.dismiss()
-                return@collectLatest
+            coroutineScope {
+                if (!cfg.enabled) {
+                    overlay.dismiss()
+                    return@coroutineScope
+                }
+                val frontDetector = TireLeakDetector(TirePosition.FRONT, cfg)
+                val rearDetector = TireLeakDetector(TirePosition.REAR, cfg)
+                // In a ride, recording or paused: a puncture found at a stop still alerts.
+                val riding =
+                    karooSystem
+                        .streamRideState()
+                        .map { it !is RideState.Idle }
+                        .stateIn(this, SharingStarted.Eagerly, false)
+                val frontAlerts =
+                    karooSystem.streamDataFlow(TirePosition.FRONT.streamId).mapNotNull { state ->
+                        val v =
+                            (state as? StreamState.Streaming)
+                                ?.dataPoint
+                                ?.values
+                                ?.get(DataType.Field.SINGLE) ?: return@mapNotNull null
+                        frontDetector.onSample(v, SystemClock.elapsedRealtime(), riding.value)
+                    }
+                val rearAlerts =
+                    karooSystem.streamDataFlow(TirePosition.REAR.streamId).mapNotNull { state ->
+                        val v =
+                            (state as? StreamState.Streaming)
+                                ?.dataPoint
+                                ?.values
+                                ?.get(DataType.Field.SINGLE) ?: return@mapNotNull null
+                        rearDetector.onSample(v, SystemClock.elapsedRealtime(), riding.value)
+                    }
+                merge(frontAlerts, rearAlerts).collect { alert -> overlay.show(alert) }
             }
-            val frontDetector = TireLeakDetector(TirePosition.FRONT, cfg)
-            val rearDetector = TireLeakDetector(TirePosition.REAR, cfg)
-            val frontAlerts =
-                karooSystem.streamDataFlow(TirePosition.FRONT.streamId).mapNotNull { state ->
-                    val v =
-                        (state as? StreamState.Streaming)
-                            ?.dataPoint
-                            ?.values
-                            ?.get(DataType.Field.SINGLE) ?: return@mapNotNull null
-                    frontDetector.onSample(v, SystemClock.elapsedRealtime())
-                }
-            val rearAlerts =
-                karooSystem.streamDataFlow(TirePosition.REAR.streamId).mapNotNull { state ->
-                    val v =
-                        (state as? StreamState.Streaming)
-                            ?.dataPoint
-                            ?.values
-                            ?.get(DataType.Field.SINGLE) ?: return@mapNotNull null
-                    rearDetector.onSample(v, SystemClock.elapsedRealtime())
-                }
-            merge(frontAlerts, rearAlerts).collect { alert -> overlay.show(alert) }
         }
     } finally {
         overlay.dismiss()

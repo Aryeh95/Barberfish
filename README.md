@@ -23,7 +23,8 @@ A personal fork of [Barberfish](https://github.com/jpweytjens/Barberfish) with i
 - Distance, Ascent and Descent read 0 before the ride and hold their total while paused.
 - Front, Rear, and combined Front & Rear tire pressure fields/slots for Outrider TL sensors,
   colored per tire by how far the pressure is from a target, plus a background **Tire Alert
-  Overlay** that pops up over ride and map pages on rapid pressure drops or red-band pressure loss.
+  Overlay** that pops up over ride and map pages on rapid pressure drops or red-band pressure loss
+  during a ride.
 - A shift overlay after [Ki2](https://github.com/valterc/ki2)'s: when you shift onto the smallest
   or largest cog, into a cross-chained combination, or on every shift, the gears show over the ride
   screen for a moment, with drivetrain low-battery badges and one-time low-battery warnings.
