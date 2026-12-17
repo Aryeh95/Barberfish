@@ -15,16 +15,12 @@ import com.jpweytjens.barberfish.datatype.shared.FieldColor
 import com.jpweytjens.barberfish.datatype.shared.GradeReading
 import com.jpweytjens.barberfish.datatype.shared.apcaContrast
 import com.jpweytjens.barberfish.datatype.shared.bestTextOnBackground
-import com.jpweytjens.barberfish.datatype.shared.effectiveLookaheadMInt
-import com.jpweytjens.barberfish.datatype.shared.effectiveScalesM
-import com.jpweytjens.barberfish.datatype.shared.formatLookaheadPill
 import com.jpweytjens.barberfish.datatype.shared.formatLookaheadScalesInput
-import com.jpweytjens.barberfish.datatype.shared.formatLookaheadTransition
+import com.jpweytjens.barberfish.datatype.shared.lookaheadStops
 import com.jpweytjens.barberfish.datatype.shared.parseLookaheadScalesInput
 import com.jpweytjens.barberfish.datatype.shared.toBackgroundColor
 import com.jpweytjens.barberfish.datatype.shared.toColor
-import com.jpweytjens.barberfish.datatype.shared.withCustomScalesM
-import com.jpweytjens.barberfish.datatype.shared.withNextLookahead
+import com.jpweytjens.barberfish.datatype.shared.withCustomScales
 import com.jpweytjens.barberfish.datatype.toSpeedFieldConfig
 import com.jpweytjens.barberfish.extension.GearDisplayFormat
 import com.jpweytjens.barberfish.extension.GearsFieldConfig
@@ -32,6 +28,7 @@ import com.jpweytjens.barberfish.extension.GradePalette
 import com.jpweytjens.barberfish.extension.HUDSlotConfig
 import com.jpweytjens.barberfish.extension.HUDSlotField
 import com.jpweytjens.barberfish.extension.SparklineConfig
+import com.jpweytjens.barberfish.extension.SpeedThresholdConfig
 import com.jpweytjens.barberfish.extension.SpeedThresholdSource
 import com.jpweytjens.barberfish.extension.TimeConfig
 import com.jpweytjens.barberfish.extension.VamFieldConfig
@@ -43,6 +40,7 @@ import com.jpweytjens.barberfish.extension.ZoneColorMode
 import com.jpweytjens.barberfish.extension.ZoneConfig
 import com.jpweytjens.barberfish.extension.decodeSettingsBackup
 import com.jpweytjens.barberfish.extension.encodeSettingsBackup
+import com.jpweytjens.barberfish.extension.nextLookahead
 import io.hammerhead.karooext.models.DataPoint
 import io.hammerhead.karooext.models.DataType
 import io.hammerhead.karooext.models.OnNavigationState.NavigationState
@@ -345,10 +343,13 @@ class NewFieldsAndFeaturesTest {
             HUDSlotConfig(
                 field = HUDSlotField.Speed,
                 colorMode = ZoneColorMode.TEXT,
-                speedSource = SpeedThresholdSource.FIXED,
-                speedThresholdKph = 30.0,
-                speedRangeBelow = 5.0,
-                speedRangeAbove = 5.0,
+                speedThreshold =
+                    SpeedThresholdConfig(
+                        source = SpeedThresholdSource.FIXED,
+                        thresholdKph = 30.0,
+                        rangePercentBelow = 5.0,
+                        rangePercentAbove = 5.0,
+                    ),
             )
         val speedPreviews = SpeedField.previewStates(speedSlot.toSpeedFieldConfig(), metricProfile)
         assertTrue(speedPreviews.any { it.color is FieldColor.Threshold })
@@ -375,53 +376,31 @@ class NewFieldsAndFeaturesTest {
     }
 
     @Test
-    fun `custom HUD sparkline tap-cycle scales support imperial and metric lists and cycle cleanly`() {
-        // Imperial: "1, 3, 5, 10 mi"
-        val imperialScales = parseLookaheadScalesInput("1, 3, 5, 10 mi", imperialProfile)
-        assertEquals(listOf(1609, 4828, 8047, 16093), imperialScales)
-        assertEquals("1, 3, 5, 10", formatLookaheadScalesInput(imperialScales, imperialProfile))
+    fun `custom tap-cycle scales are whole numbers in the rider's unit and cycle in order`() {
+        // Imperial riders type miles; the unit suffix is tolerated.
+        val miles = parseLookaheadScalesInput("1, 3, 5, 10 mi")
+        assertEquals(listOf(1, 3, 5, 10), miles)
+        assertEquals("1, 3, 5, 10", formatLookaheadScalesInput(miles))
 
-        var cfg = SparklineConfig().withCustomScalesM(imperialScales)
-        assertEquals(1609, cfg.effectiveLookaheadMInt())
-        assertEquals(
-            "1 mi",
-            formatLookaheadPill(cfg.effectiveLookaheadMInt(), imperialProfile, true),
-        )
-        assertEquals(
-            "1mi",
-            formatLookaheadTransition(cfg.effectiveLookaheadMInt(), imperialProfile, true),
-        )
-
-        // Tap cycles 1 -> 3 -> 5 -> 10 -> 1 mi.
-        val cycledTransitions = mutableListOf<String>()
+        // The default 5 is one of the stops, so it stays selected.
+        var cfg = SparklineConfig().withCustomScales(miles)
+        assertEquals(5, cfg.lookahead)
+        val cycled = mutableListOf<Int>()
         repeat(4) {
-            cfg = cfg.withNextLookahead()
-            cycledTransitions +=
-                formatLookaheadTransition(cfg.effectiveLookaheadMInt(), imperialProfile, true)
+            cfg = cfg.copy(lookahead = nextLookahead(cfg.lookahead, cfg.lookaheadStops()))
+            cycled += cfg.lookahead
         }
-        assertEquals(listOf("3mi", "5mi", "10mi", "1mi"), cycledTransitions)
+        assertEquals(listOf(10, 1, 3, 5), cycled)
 
-        // Metric: "1, 2, 5, 8"
-        val metricScales = parseLookaheadScalesInput("1,2,5,8", metricProfile)
-        assertEquals(listOf(1000, 2000, 5000, 8000), metricScales)
-        var metricCfg = SparklineConfig().withCustomScalesM(metricScales)
-        // Default SparklineConfig started at 5000 m, which is in [1000, 2000, 5000, 8000], so 5 km
-        // stays selected!
-        assertEquals(5000, metricCfg.effectiveLookaheadMInt())
-        metricCfg = metricCfg.withNextLookahead()
-        assertEquals(
-            "8km",
-            formatLookaheadTransition(metricCfg.effectiveLookaheadMInt(), metricProfile, true),
-        )
-        metricCfg = metricCfg.withNextLookahead()
-        assertEquals(
-            "1km",
-            formatLookaheadTransition(metricCfg.effectiveLookaheadMInt(), metricProfile, true),
-        )
+        // A lookahead outside the new stops moves to the first one.
+        val metric =
+            SparklineConfig(lookahead = 20).withCustomScales(parseLookaheadScalesInput("1,2,5,8"))
+        assertEquals(listOf(1, 2, 5, 8), metric.lookaheadStops())
+        assertEquals(1, metric.lookahead)
 
-        // Empty input resets to default [5000, 10000, 20000] m.
-        val reset = metricCfg.withCustomScalesM(parseLookaheadScalesInput("", metricProfile))
-        assertEquals(listOf(5_000, 10_000, 20_000), reset.effectiveScalesM())
-        assertEquals(5_000, reset.effectiveLookaheadMInt())
+        // Junk, zero and duplicates drop out; empty input resets to the built-in 2, 5, 10, 20.
+        assertEquals(listOf(3, 7), parseLookaheadScalesInput("3, 0, abc, 7, 3"))
+        val reset = metric.withCustomScales(parseLookaheadScalesInput(""))
+        assertEquals(listOf(2, 5, 10, 20), reset.lookaheadStops())
     }
 }

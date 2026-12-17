@@ -3,9 +3,12 @@ package com.jpweytjens.barberfish.extension
 import com.jpweytjens.barberfish.datatype.shared.FieldState
 import com.jpweytjens.barberfish.datatype.shared.LatLng
 import io.hammerhead.karooext.KarooSystemService
+import io.hammerhead.karooext.models.ActiveRideProfile
 import io.hammerhead.karooext.models.DataType
+import io.hammerhead.karooext.models.HttpResponseState
 import io.hammerhead.karooext.models.KarooEvent
 import io.hammerhead.karooext.models.OnGlobalPOIs
+import io.hammerhead.karooext.models.OnHttpResponse
 import io.hammerhead.karooext.models.OnLocationChanged
 import io.hammerhead.karooext.models.OnNavigationState
 import io.hammerhead.karooext.models.OnStreamState
@@ -16,6 +19,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.scan
 
 fun KarooSystemService.streamDataFlow(dataTypeId: String): Flow<StreamState> = callbackFlow {
@@ -32,6 +36,9 @@ inline fun <reified T : KarooEvent> KarooSystemService.consumerFlow(): Flow<T> =
 }
 
 fun KarooSystemService.streamUserProfile(): Flow<UserProfile> = consumerFlow()
+
+/** The profile selected on the Karoo. Emits on connect and on every carousel swipe. */
+fun KarooSystemService.streamActiveRideProfile(): Flow<ActiveRideProfile> = consumerFlow()
 
 fun KarooSystemService.streamNavigationState(): Flow<OnNavigationState> = consumerFlow()
 
@@ -53,6 +60,24 @@ internal fun KarooSystemService.streamRiderFix(): Flow<RiderFix> =
     consumerFlow<OnLocationChanged>().scan(RiderFix(null, null, null)) { held, loc ->
         RiderFix(LatLng(loc.lat, loc.lng), loc.orientation ?: held.courseDeg, loc.orientation)
     }
+
+/**
+ * The body of a GET of [url] through the Karoo's own connection, waiting for one if it is offline.
+ * Null on an error or any status but 200.
+ */
+suspend fun KarooSystemService.fetch(url: String): ByteArray? = callbackFlow {
+    val listenerId =
+        addConsumer(
+            OnHttpResponse.MakeHttpRequest("GET", url, waitForConnection = true),
+            onError = { close() },
+        ) { event: OnHttpResponse ->
+            (event.state as? HttpResponseState.Complete)?.let { trySend(it) }
+        }
+    awaitClose { removeConsumer(listenerId) }
+}
+    .firstOrNull()
+    ?.takeIf { it.statusCode == 200 }
+    ?.body
 
 /**
  * Global (saved) POIs, delivered independently of the active route. Uses the explicit

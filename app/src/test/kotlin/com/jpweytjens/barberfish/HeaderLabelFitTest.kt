@@ -120,6 +120,7 @@ class HeaderLabelFitTest {
                             ZoneColorMode.TEXT,
                             size,
                             preview = false,
+                            opaque = true,
                             context = context,
                         )
                     assertFits("$name $alignment $icons icons", label(rv, width, 126))

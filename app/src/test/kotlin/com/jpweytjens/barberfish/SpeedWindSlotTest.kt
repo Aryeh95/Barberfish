@@ -24,9 +24,9 @@ import com.jpweytjens.barberfish.datatype.speedWindState
 import com.jpweytjens.barberfish.datatype.withHeadwindStates
 import com.jpweytjens.barberfish.datatype.withSpeedPreview
 import com.jpweytjens.barberfish.datatype.withSpeedStates
-import com.jpweytjens.barberfish.extension.HUDConfig
 import com.jpweytjens.barberfish.extension.HUDSlotConfig
 import com.jpweytjens.barberfish.extension.HUDSlotField
+import com.jpweytjens.barberfish.extension.HUDSlots
 import com.jpweytjens.barberfish.extension.SpeedSmoothingStream
 import com.jpweytjens.barberfish.extension.WindFieldConfig
 import com.jpweytjens.barberfish.extension.WindLayout
@@ -215,17 +215,16 @@ class SpeedWindSlotTest {
 
     @Test
     fun settings_without_the_option_read_as_off() {
-        val stored = json.encodeToString(HUDConfig()).replace(",\"windShowSpeed\":false", "")
+        val stored = json.encodeToString(HUDSlots()).replace(",\"windShowSpeed\":false", "")
         assertFalse(stored.contains("windShowSpeed"))
-        val cfg = json.decodeFromString<HUDConfig>(stored)
+        val cfg = json.decodeFromString<HUDSlots>(stored)
         assertFalse(cfg.leftSlot.windShowSpeed)
     }
 
     @Test
     fun the_option_round_trips() {
-        val on =
-            HUDConfig(leftSlot = HUDSlotConfig(field = HUDSlotField.Wind, windShowSpeed = true))
-        assertTrue(json.decodeFromString<HUDConfig>(json.encodeToString(on)).leftSlot.windShowSpeed)
+        val on = HUDSlots(leftSlot = HUDSlotConfig(field = HUDSlotField.Wind, windShowSpeed = true))
+        assertTrue(json.decodeFromString<HUDSlots>(json.encodeToString(on)).leftSlot.windShowSpeed)
     }
 
     @Test
@@ -410,13 +409,13 @@ class SpeedWindSlotTest {
     @Test
     fun layout_settings_round_trip_and_default() {
         val stored =
-            json.encodeToString(HUDConfig(leftSlot = headwindSlot.copy(windShowHeader = false)))
-        val back = json.decodeFromString<HUDConfig>(stored).leftSlot
+            json.encodeToString(HUDSlots(leftSlot = headwindSlot.copy(windShowHeader = false)))
+        val back = json.decodeFromString<HUDSlots>(stored).leftSlot
         assertEquals(WindLayout.HEADWIND, back.windLayout)
         assertFalse(back.windShowHeader)
         val old =
-            json.decodeFromString<HUDConfig>(
-                json.encodeToString(HUDConfig()).replace(",\"windLayout\":\"BARBERFISH\"", "")
+            json.decodeFromString<HUDSlots>(
+                json.encodeToString(HUDSlots()).replace(",\"windLayout\":\"BARBERFISH\"", "")
             )
         assertEquals(WindLayout.BARBERFISH, old.leftSlot.windLayout)
     }

@@ -1,6 +1,6 @@
 # Custom build
 
-This branch (`custom`) is Barberfish 4.0 with the developer's unreleased wind work
+This branch is Barberfish 5.0 with the developer's unreleased wind work
 (`worktree-wind-sock`) merged in, plus additions of its own. It is released as **Barberfish+**
 under its own package, `io.github.aryeh95.barberfish`.
 
@@ -15,10 +15,11 @@ under its own package, `io.github.aryeh95.barberfish`.
   that swaps it to another field when on a Karoo Climber segment or when smoothed road grade
   reaches 4.0% (releasing below 2.5%). While the grade is greyed, slow or stopped, the slot keeps
   its current field.
-- **Custom elevation profile tap-cycle distance scales**: in the HUD elevation profile (and
-  standalone Profile card), enter any comma-separated list of distances in your profile's unit
-  (`mi` or `km`, e.g. `1, 3, 5, 10` or `1, 2, 5, 8`) to customize both the Lookahead selector and
-  the distances cycled when tapping the profile mid-ride.
+- **Custom elevation profile tap-cycle distance scales**: in the HUD elevation profile (per
+  profile's HUD) and the standalone Profile card, enter up to eight whole numbers in your
+  profile's distance unit (e.g. `1, 3, 5, 10` mi or `1, 2, 5, 8` km). They replace 5.0's
+  2, 5, 10, 20 in the Lookahead selector and in the cycle when tapping the profile mid-ride, and
+  are stored as `lookaheadScales` next to 5.0's `lookaheadKm`.
 - **W/kg, VAM, Gears, and Combined Tires**:
   - **W/kg** (`wkg`): live, 3s, 5s, 10s, 30s, Avg, NP, Lap, or Last Lap watts divided by rider
     weight, with power-zone coloring.
@@ -32,8 +33,8 @@ under its own package, `io.github.aryeh95.barberfish`.
   background and shows an alert banner over ride or map pages on rapid pressure loss (PSI/min) or
   critical red-band low pressure, during a ride only (recording or paused), so a tire softening
   overnight or air let out at the pump does not set it off.
-- **Speed slot threshold coloring**: Speed slots in the HUD and Doubles support the same Fixed /
-  Avg total / Avg moving threshold coloring as the standalone Speed field.
+- **Speed and Avg Speed slot threshold coloring** in Doubles: Double halves share the HUD slot
+  code (`HUDSlotSource`), so they get 5.0's HUD speed thresholds too.
 - **Backup & restore**, under Backup & restore: exports or imports all Barberfish+ preferences as a
   portable JSON file via the Android document picker.
 - **Elevation, Ascent and Descent** slots under Climbing, from the Karoo's current elevation and
@@ -136,9 +137,13 @@ in official 4.0: going back to 4.0 resets a HUD that uses one.
 ## Updating from upstream
 
 1. `git fetch upstream` and merge `upstream/master` (and the wind branch while it is
-   unmerged) into `custom`.
-2. Check that `SPEED_WIND_DIGIT_FILL` still equals `TWO_ROW_DIGIT_FILL` in `BitmapValue.kt`,
+   unmerged). 5.0 rewrote upstream's history, so 5.0 was merged with a local
+   `git replace --graft` of upstream's new 4.0 commit onto the old one; later merges of
+   `upstream/master` share 5.0 as their base and need no graft.
+2. Port upstream's changes to `HUDField`'s slot flows into `HUDSlotSource`, which the HUD and
+   the Doubles share.
+3. Check that `SPEED_WIND_DIGIT_FILL` still equals `TWO_ROW_DIGIT_FILL` in `BitmapValue.kt`,
    that the Show speed branch is still first in the value bitmap chain, and that
    `renderWindArrowValueBitmap` keeps its signature, that `WindField` still sets `windSpeedRow`,
    and that the identity lines above survived the merge.
-3. Run `./gradlew spotlessApply test detektDebug lintDebug assembleDebug`.
+4. Run `./gradlew spotlessApply test detektDebug lintDebug assembleDebug`.

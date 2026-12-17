@@ -2,8 +2,8 @@
 package com.jpweytjens.barberfish
 
 /**
- * Grade map and resampling test fixture, generated from scripts/fixtures/tranquilo.gpx. Full track,
- * 48.7 km, 1304 points.
+ * Grade map and resampling test fixture, generated from a GPX file kept out of the repo. Full
+ * track, 48.7 km, 1304 points.
  */
 internal object TranquiloFixture {
     const val routePolyline =

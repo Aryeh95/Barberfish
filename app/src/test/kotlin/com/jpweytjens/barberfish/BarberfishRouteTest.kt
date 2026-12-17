@@ -14,8 +14,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The real route the design was measured on. The numbers below were established off-device on the
- * GPX and confirmed against the SDK's polyline for the same route on a Karoo 3.
+ * Part of the real route the design was measured on. The numbers below follow from those
+ * established on the whole route, which were confirmed against the SDK's polyline for it on a
+ * Karoo 3.
  */
 class BarberfishRouteTest {
 
@@ -23,30 +24,30 @@ class BarberfishRouteTest {
     private val index = buildRouteIndex(BarberfishFixture.routePolyline, reversed = false)
 
     @Test
-    fun the_opening_and_closing_legs_match_as_64_opposite_edges() {
+    fun the_opening_and_closing_legs_match_as_48_opposite_edges() {
         val groups = matchRepeatedEdges(gps)
         val later = groups.flatMap { it.occurrences.drop(1) }
-        assertEquals(64, later.size)
+        assertEquals(48, later.size)
         assertTrue(later.all { it.traversal == Traversal.OPPOSITE })
         assertTrue(groups.all { it.occurrences.size == 2 })
         val laterM = later.sumOf { index.cumDist[it.edge + 1] - index.cumDist[it.edge] }
-        assertEquals(3135.0, laterM, 5.0)
+        assertEquals(2081.2, laterM, 5.0)
     }
 
     @Test
     fun the_return_visits_form_two_stretches_around_the_roundabout() {
         val returning =
             index.visits.filter { it.depth == 1 && index.visitsOfUnit(it.unit).size == 2 }
-        assertEquals(64, returning.size)
-        assertEquals(30915.0, returning.minOf { it.startM }, 3.0)
+        assertEquals(48, returning.size)
+        assertEquals(29893.5, returning.minOf { it.startM }, 3.0)
         assertEquals(index.lengthM, returning.maxOf { it.endM }, 1e-6)
         // The roundabout: outbound and return take different paths, so no return visit covers
         // the gap between the two stretches.
-        assertTrue(returning.none { it.startM > 31428.0 && it.endM < 31492.0 })
+        assertTrue(returning.none { it.startM > 30406.5 && it.endM < 30470.5 })
         val outbound = index.visits.filter { it.depth == 2 }
-        assertEquals(64, outbound.size)
+        assertEquals(48, outbound.size)
         assertEquals(0.0, outbound.minOf { it.startM }, 1e-6)
-        assertEquals(3208.0, outbound.maxOf { it.endM }, 3.0)
+        assertEquals(2155.5, outbound.maxOf { it.endM }, 3.0)
     }
 
     @Test

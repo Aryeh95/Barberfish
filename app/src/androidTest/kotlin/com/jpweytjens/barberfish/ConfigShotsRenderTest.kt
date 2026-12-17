@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -36,7 +38,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpweytjens.barberfish.datatype.shared.Grey100
 import com.jpweytjens.barberfish.datatype.shared.Grey200
 import com.jpweytjens.barberfish.datatype.shared.OceanBlue
@@ -49,12 +50,12 @@ import com.jpweytjens.barberfish.extension.DoubleLabel
 import com.jpweytjens.barberfish.extension.FieldOrientation
 import com.jpweytjens.barberfish.extension.GradeMapConfig
 import com.jpweytjens.barberfish.extension.GradePalette
-import com.jpweytjens.barberfish.extension.HUDConfig
 import com.jpweytjens.barberfish.extension.HUDSlotConfig
 import com.jpweytjens.barberfish.extension.HUDSlotField
+import com.jpweytjens.barberfish.extension.HUDSlots
 import com.jpweytjens.barberfish.extension.SparklineConfig
 import com.jpweytjens.barberfish.extension.SparklineMode
-import com.jpweytjens.barberfish.extension.SpeedFieldConfig
+import com.jpweytjens.barberfish.extension.SpeedThresholdConfig
 import com.jpweytjens.barberfish.extension.TimeConfig
 import com.jpweytjens.barberfish.extension.WindLayout
 import com.jpweytjens.barberfish.extension.ZoneColorMode
@@ -63,9 +64,11 @@ import com.jpweytjens.barberfish.screens.CollapsibleSection
 import com.jpweytjens.barberfish.screens.ConfigSection
 import com.jpweytjens.barberfish.screens.DataFieldDesignSectionContent
 import com.jpweytjens.barberfish.screens.DoubleFieldsSection
+import com.jpweytjens.barberfish.screens.ExportCode
 import com.jpweytjens.barberfish.screens.GradeBandSlider
 import com.jpweytjens.barberfish.screens.GradeMapCard
 import com.jpweytjens.barberfish.screens.HUDConfigSection
+import com.jpweytjens.barberfish.screens.LabeledHelper
 import com.jpweytjens.barberfish.screens.LocalDataFieldDesign
 import com.jpweytjens.barberfish.screens.LocalScreenshotMode
 import com.jpweytjens.barberfish.screens.PalettesSectionContent
@@ -74,9 +77,11 @@ import io.hammerhead.karooext.models.UserProfile
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 
 /**
  * Renders the config-screen shots as isolated compositions and writes one PNG per shot to the app's
@@ -86,9 +91,13 @@ import org.junit.runner.RunWith
  *
  * Drive via `scripts/render_config_shots.sh` (manual `am instrument` flow — never
  * `connectedDebugAndroidTest`, which uninstalls the app and wipes DataStore).
+ *
+ * Every shot runs once per Karoo theme ([RenderMode]) and is written as `<name>_<mode>.png`. The
+ * config screen itself is light in both, as on the device (the app and the Karoo OS have no dark
+ * config screen); only the previews inside the cards follow the theme.
  */
-@RunWith(AndroidJUnit4::class)
-class ConfigShotsRenderTest {
+@RunWith(Parameterized::class)
+class ConfigShotsRenderTest(private val mode: RenderMode) {
 
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -119,6 +128,18 @@ class ConfigShotsRenderTest {
 
     private fun zones(vararg maxes: Int) = maxes.map { UserProfile.Zone(min = 0, max = it) }
 
+    // The same rider on imperial units, for the one metric-vs-imperial comparison in the docs.
+    private val imperialProfile =
+        shotProfile.copy(
+            preferredUnit =
+                UserProfile.PreferredUnit(
+                    distance = UserProfile.PreferredUnit.UnitType.IMPERIAL,
+                    elevation = UserProfile.PreferredUnit.UnitType.IMPERIAL,
+                    temperature = UserProfile.PreferredUnit.UnitType.IMPERIAL,
+                    weight = UserProfile.PreferredUnit.UnitType.IMPERIAL,
+                )
+        )
+
     // The house palettes, for every shot that doesn't set out to show another one.
     private val houseZones =
         ZoneConfig(
@@ -141,11 +162,16 @@ class ConfigShotsRenderTest {
             WindowCompat.getInsetsController(window, window.decorView)
                 .hide(WindowInsetsCompat.Type.statusBars())
         }
+        val modeContext = mode.context(composeRule.activity)
         composeRule.setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(primary = OceanBlue, onPrimary = Color.White)
             ) {
+                // The previews read the theme through isSystemInDarkTheme() (LocalConfiguration)
+                // and render their RemoteViews from LocalContext; the chrome stays light.
                 CompositionLocalProvider(
+                    LocalConfiguration provides modeContext.resources.configuration,
+                    LocalContext provides modeContext,
                     LocalScreenshotMode provides true,
                     LocalDataFieldDesign provides DataFieldDesignConfig(),
                 ) {
@@ -176,7 +202,7 @@ class ConfigShotsRenderTest {
                         // content ever grows enough for a row to straddle the boundary, that row
                         // gets squished (shrunk icon, dropped text) rather than cleanly clipped.
                         // Safe today because nothing here reaches the boundary; if that changes,
-                        // switch to the scrollable path above instead (see configOverview()).
+                        // switch to the scrollable path above instead.
                         Column(
                             modifier =
                                 Modifier.testTag(SHOT_TAG)
@@ -243,27 +269,9 @@ class ConfigShotsRenderTest {
     private fun writePng(name: String, bitmap: Bitmap) {
         val outDir =
             File(composeRule.activity.getExternalFilesDir(null), "config_shots").apply { mkdirs() }
-        FileOutputStream(File(outDir, "$name.png")).use {
+        FileOutputStream(File(outDir, "${name}_${mode.suffix}.png")).use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
-    }
-
-    @Test
-    fun configOverview() {
-        // Scrollable, not fixedHeight: a plain Column with a hard Modifier.height() clip gives
-        // Compose's layout a shrinking "remaining budget" for later children, so the row that
-        // straddles the boundary gets squished (shrunk icon, dropped description) instead of
-        // rendering at full size and being cleanly clipped. verticalScroll measures children
-        // unbounded, so every row gets its natural size; capturing only the unscrolled viewport
-        // still shows exactly what fits, cut cleanly at the boundary — matching what the live
-        // (scrollable) screen shows before scrolling, with no squished content.
-        val scrollState = ScrollState(0)
-        setShotContent(scrollable = true, scrollState = scrollState) {
-            for (section in ConfigSection.entries) {
-                CollapsibleSection(section = section, expanded = false, onToggle = {}) {}
-            }
-        }
-        capture("config")
     }
 
     @Test
@@ -272,9 +280,9 @@ class ConfigShotsRenderTest {
         // open the section is taller than the K3 screen, so paged and stitched like the palettes.
         val scrollState = ScrollState(0)
         setShotContent(scrollable = true, scrollState = scrollState) {
-            var hudConfig by remember {
+            var slots by remember {
                 mutableStateOf(
-                    HUDConfig(
+                    HUDSlots(
                         columns = 4,
                         // One slot per colour mode, so the shot shows all three at once.
                         leftSlot =
@@ -302,12 +310,12 @@ class ConfigShotsRenderTest {
             }
             CollapsibleSection(section = ConfigSection.HUD, expanded = true, onToggle = {}) {
                 HUDConfigSection(
-                    hudConfig = hudConfig,
+                    slots = slots,
                     sparklineConfig = sparklineConfig,
                     zoneConfig = houseZones,
                     timeCfg = TimeConfig(),
                     profile = shotProfile,
-                    onUpdate = { hudConfig = it },
+                    onUpdate = { slots = it },
                     onSparklineUpdate = { sparklineConfig = it },
                     initialSelectedSlot = 2,
                 )
@@ -379,9 +387,9 @@ class ConfigShotsRenderTest {
     ) {
         val scrollState = ScrollState(0)
         setShotContent(scrollable = true, scrollState = scrollState) {
-            var hudConfig by remember {
+            var slots by remember {
                 mutableStateOf(
-                    HUDConfig(
+                    HUDSlots(
                         columns = 3,
                         leftSlot =
                             HUDSlotConfig(
@@ -406,12 +414,12 @@ class ConfigShotsRenderTest {
             }
             CollapsibleSection(section = ConfigSection.HUD, expanded = true, onToggle = {}) {
                 HUDConfigSection(
-                    hudConfig = hudConfig,
+                    slots = slots,
                     sparklineConfig = sparklineConfig,
                     zoneConfig = houseZones,
                     timeCfg = TimeConfig(),
                     profile = shotProfile,
-                    onUpdate = { hudConfig = it },
+                    onUpdate = { slots = it },
                     onSparklineUpdate = { sparklineConfig = it },
                     initialSelectedSlot = 0,
                 )
@@ -553,7 +561,11 @@ class ConfigShotsRenderTest {
                         .padding(top = 8.dp, start = 8.dp, end = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                PalettesSectionContent(zoneConfig = houseZones, onUpdate = {})
+                PalettesSectionContent(
+                    zoneConfig = houseZones,
+                    profile = shotProfile,
+                    onUpdate = {},
+                )
             }
         }
         captureTall("palette_config", scrollState)
@@ -578,7 +590,7 @@ class ConfigShotsRenderTest {
     fun thresholdControls() {
         setShotContent {
             SpeedThresholdControls(
-                config = SpeedFieldConfig(thresholdKph = 30.0),
+                config = SpeedThresholdConfig(thresholdKph = 30.0),
                 profile = shotProfile,
                 onConfigChange = {},
             )
@@ -586,7 +598,52 @@ class ConfigShotsRenderTest {
         capture("threshold_controls")
     }
 
-    private companion object {
-        const val SHOT_TAG = "bf:shot"
+    // The same controls on imperial units: the one metric-vs-imperial comparison in the docs.
+    // 48.28 km/h reads as 30.0 mph, so the pair shows the same target in both units.
+    @Test
+    fun thresholdControlsImperial() {
+        setShotContent {
+            SpeedThresholdControls(
+                config = SpeedThresholdConfig(thresholdKph = 48.28),
+                profile = imperialProfile,
+                onConfigChange = {},
+            )
+        }
+        capture("threshold_controls_imperial")
+    }
+
+    // The export code of Report a bug, without the log server behind it. The code opens the docs
+    // page
+    // the shot is on, for a reader who scans it there; the address below it is made up. Nothing in
+    // it
+    // follows the theme, so one shot is enough.
+    @Test
+    fun debugExportCode() {
+        assumeTrue(mode == RenderMode.DAY)
+        setShotContent {
+            // Card chrome mirrors CollapsibleSection's; keep in sync if that styling changes.
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, Grey200, RoundedCornerShape(6.dp))
+                        .background(Color.White)
+                        .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                LabeledHelper("EXPORT") {
+                    ExportCode("192.168.1.42:8080/abc123", url = "https://barber.fish/debug-log/")
+                }
+            }
+        }
+        capture("debug_export_code")
+    }
+
+    companion object {
+        private const val SHOT_TAG = "bf:shot"
+
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun modes(): List<RenderMode> = RenderMode.entries
     }
 }

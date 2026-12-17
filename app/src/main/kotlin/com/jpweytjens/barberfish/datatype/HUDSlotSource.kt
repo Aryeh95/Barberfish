@@ -5,6 +5,7 @@ import com.jpweytjens.barberfish.R
 import com.jpweytjens.barberfish.datatype.shared.FieldState
 import com.jpweytjens.barberfish.datatype.shared.PreviewRide
 import com.jpweytjens.barberfish.extension.AvgPowerFieldConfig
+import com.jpweytjens.barberfish.extension.AvgSpeedFieldConfig
 import com.jpweytjens.barberfish.extension.CadenceFieldConfig
 import com.jpweytjens.barberfish.extension.CadenceStatFieldConfig
 import com.jpweytjens.barberfish.extension.GearsFieldConfig
@@ -41,16 +42,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
-/** Mirrors the Speed slot's smoothing and threshold fields as a [SpeedFieldConfig]. */
+/** The Speed slot's smoothing, threshold and coloring as a [SpeedFieldConfig]. */
 internal fun HUDSlotConfig.toSpeedFieldConfig(): SpeedFieldConfig =
-    SpeedFieldConfig(
-        smoothing = speedSmoothing,
-        source = speedSource,
-        thresholdKph = speedThresholdKph,
-        rangePercentBelow = speedRangeBelow,
-        rangePercentAbove = speedRangeAbove,
-        colorMode = colorMode,
-    )
+    SpeedFieldConfig(speedSmoothing, speedThreshold, colorMode)
+
+/** The Avg Speed slot's threshold and coloring as an [AvgSpeedFieldConfig]. */
+internal fun HUDSlotConfig.toAvgSpeedFieldConfig(): AvgSpeedFieldConfig =
+    AvgSpeedFieldConfig(avgSpeedThreshold, colorMode)
 
 /**
  * Field states for one HUD slot config, live from the Karoo streams or cycled from the preview
@@ -94,7 +92,7 @@ class HUDSlotSource(private val karooSystem: KarooSystemService) {
     ): Flow<FieldState> =
         when (slot.field) {
             HUDSlotField.Speed ->
-                SpeedField.coloredStates(karooSystem, slot.toSpeedFieldConfig(), profile)
+                SpeedField.streamFlow(karooSystem, slot.toSpeedFieldConfig(), profile)
             HUDSlotField.HR ->
                 karooSystem.streamDataFlow(DataType.Type.HEART_RATE).map {
                     HRField.toFieldState(it, profile, zones, slot.colorMode)
@@ -282,7 +280,7 @@ class HUDSlotSource(private val karooSystem: KarooSystemService) {
             is HUDSlotField.AvgSpeed ->
                 AvgSpeedField.streamFlow(
                     karooSystem,
-                    slot.avgSpeedConfig,
+                    slot.toAvgSpeedFieldConfig(),
                     profile,
                     slot.field.includePaused,
                 )
@@ -380,7 +378,7 @@ class HUDSlotSource(private val karooSystem: KarooSystemService) {
                     )
                 is HUDSlotField.AvgSpeed ->
                     AvgSpeedField.previewStates(
-                        slotCfg.avgSpeedConfig,
+                        slotCfg.toAvgSpeedFieldConfig(),
                         profile,
                         field.includePaused,
                     )

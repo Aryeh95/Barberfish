@@ -19,7 +19,7 @@ In the Double fields section of the Barberfish app each Double has a card, like 
 
 ## Slots
 
-Each half of a Double is a [HUD slot](hud.md#slots): it can hold any field a HUD column can, from 3s Power to Last Lap Avg Cadence, with the same smoothing, zone coloring, threshold and format options, kept per Double. In the Double fields section of the Barberfish app, open a Double's card and tap a value in its preview to pick its field and set its options.
+Each half of a Double is a [HUD slot](https://barber.fish/hud/): it can hold any field a HUD column can, from 3s Power to Last Lap Avg Cadence, with the same smoothing, zone coloring, threshold and format options, kept per Double. In the Double fields section of the Barberfish app, open a Double's card and tap a value in its preview to pick its field and set its options.
 
 The one exception is the Wind slot's Show speed, with its layout, header and speed smoothing: it needs the room of a side-by-side Double with a label, so a stacked or label-free Double draws the wind arrow and number alone and its card hides those options. They are kept, and come back when the Double is switched to horizontal with a label.
 
@@ -32,7 +32,7 @@ Orientation sets how the two values share the cell:
 
 Label sets what names each value: the field's icon, its header text, both, or nothing. With no label the values take the whole cell and grow into the room the label would have used.
 
-Values are sized to fit their half of the cell, so long ones like `1h23'45"` or an ETA shrink rather than run off the edge. Alignment follows the cell's Karoo alignment setting and the label size follows the [Data Field Design](matching-karoo.md) section, as on every Barberfish field; whether icons show is the Double's own Label setting.
+Values are sized to fit their half of the cell, so long ones like `1h23'45"` or an ETA shrink rather than run off the edge. Alignment follows the cell's Karoo alignment setting and the label size follows the [Data Field Design](https://barber.fish/matching-karoo/) section, as on every Barberfish field; whether icons show is the Double's own Label setting.
 
 ## Missing sensors
 

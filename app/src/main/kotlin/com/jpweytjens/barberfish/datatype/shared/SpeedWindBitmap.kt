@@ -18,7 +18,7 @@ import kotlin.math.abs
 internal const val SPEED_WIND_ROW_GAP_PX = 4f
 
 /** Share of a row's band a digit fills. Same value as TWO_ROW_DIGIT_FILL in BitmapValue.kt. */
-internal const val SPEED_WIND_DIGIT_FILL = 0.86f
+internal const val SPEED_WIND_DIGIT_FILL = 0.95f
 
 /** Width the total wind speed is fitted for, so one- and two-digit speeds share a size. */
 internal const val SPEED_WIND_SPEED_PROBE = "88"

@@ -1,6 +1,6 @@
 # Barberfish+
 
-A personal fork of [Barberfish](https://github.com/jpweytjens/Barberfish) with its own package
+A personal fork of [Barberfish](https://github.com/jpweytjens/Barberfish) 5.0 with its own package
 (`io.github.aryeh95.barberfish`), update channel and additions:
 
 - Eight [Double fields](docs/double-fields.md): two HUD slots in one cell, side by side or stacked.
@@ -9,15 +9,14 @@ A personal fork of [Barberfish](https://github.com/jpweytjens/Barberfish) with i
 - **Climb-triggered slot auto-swap**: any HUD or Double slot can swap to a secondary field (such as
   Grade, VAM, W/kg, or Ascent Remaining) automatically when entering a route climb or a >= 4%
   gradient, with hysteresis so rolling road never flickers.
-- **Custom HUD & Profile tap-cycle distance scales**: configure the exact lookahead distances
-  cycled when tapping the elevation profile during a ride (e.g. `1, 3, 5, 10` mi or `1, 2, 5, 8`
-  km).
+- **Custom HUD & Profile tap-cycle distance scales**: choose the lookahead distances cycled when
+  tapping the elevation profile during a ride, as whole numbers in your unit (e.g. `1, 3, 5, 10` mi
+  or `1, 2, 5, 8` km), per profile's HUD.
 - **W/kg**, **VAM**, **Gears**, and **Combined Front & Rear Tires** as standalone fields, HUD
   slots, and Double halves.
 - Elevation, Ascent and Descent as HUD and Double slots, so the colored grade and the current
   elevation can share a cell.
-- Avg, Lap Avg, Last Lap Avg and Max Cadence, as fields and slots, plus Speed threshold coloring in
-  HUD and Double slots.
+- Avg, Lap Avg, Last Lap Avg and Max Cadence, as fields and slots, with cadence threshold coloring.
 - Ride Remaining can add the descent left as a third value, lay its values side by side, and hide
   its header.
 - Distance, Ascent and Descent read 0 before the ride and hold their total while paused.
@@ -34,30 +33,58 @@ A personal fork of [Barberfish](https://github.com/jpweytjens/Barberfish) with i
   **Show speed** and a Headwind-style layout on the Wind slot (needs the Headwind extension).
 
 [docs/custom-build.md](docs/custom-build.md) has the details and the [changelog](CHANGELOG.md) the
-history. Everything else below is upstream's.
+history. Everything else below is upstream's; its guides live on [barber.fish](https://barber.fish).
 
 [![Release](https://img.shields.io/github/v/release/Aryeh95/barberfish)](https://github.com/Aryeh95/barberfish/releases/latest)
 [![Download](https://img.shields.io/badge/download-barberfish.apk-2ea44f?logo=android&logoColor=white)](https://github.com/Aryeh95/barberfish/releases/latest/download/barberfish.apk)
 [![Downloads](https://img.shields.io/github/downloads/Aryeh95/barberfish/barberfish.apk)](https://github.com/Aryeh95/barberfish/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+<div align="center">
 
-<img src="app/src/main/res/drawable/ic_extension.png" align="left" width="120" alt="Barberfish">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo_night.png"><img src="app/src/stable/res/drawable/ic_extension.png" width="100" alt="Barberfish"></picture>
 
-[Barberfishes](https://en.wikipedia.org/wiki/Johnrandallia) keep Hammerheads sharp, in [the ocean](https://www.instagram.com/reels/DEGADWAPPEy/) and on your bike.
-Native-feeling data field enhancements for the [Hammerhead Karoo](https://www.hammerhead.io/).
-Barberfish fields sit alongside the native ones, match their look, and quietly add a bit more.
+### Barberfish
+
+*[Barberfishes](https://en.wikipedia.org/wiki/Johnrandallia) keep Hammerheads sharp, in [the ocean](https://www.instagram.com/reels/DEGADWAPPEy/) and on your bike.*
+
+<p><img src="docs/divider.png" width="100%" height="1" alt=""></p>
+
+<div align="justify">
+
+Native-feeling extensions for the Hammerhead Karoo: zone-colored data fields, the climbs ahead, and your route colored by grade. See [everything Barberfish adds](https://barber.fish/features/) and [how to install it](https://barber.fish/install/) on barber.fish.
+
+</div>
+
+<p>
+  <a href="https://barber.fish"><img src="docs/buttons/site.png" height="34" alt="Visit barber.fish"></a>
+  <a href="https://github.com/jpweytjens/barberfish/releases/latest/download/barberfish.apk"><img src="docs/buttons/download.png" height="34" alt="Download APK"></a>
+</p>
 
 <table>
   <tr>
-    <td align="center">Grade map and elevation profile below a 3-column HUD, on the <a href="https://en.wikipedia.org/wiki/Molenberg_(Zwalm)">Molenberg</a></td>
-    <td align="center">A full page of Barberfish fields, from the HUD to the route overview</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/hud_sparkline.jpg" alt="Map page with a 3-column HUD, the elevation profile, and the route drawn as a grade-colored band with chevrons up the Molenberg"></td>
-    <td align="center"><img src="docs/screenshots/barberfish_fields.jpg" alt="Data page with 3-column HUD, elevation profile, zone-colored grade, elapsed time, both average speeds, route overview, and ride remaining"></td>
+    <td align="center"><a href="https://barber.fish/gallery/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hud_sparkline_night.jpg"><img src="docs/screenshots/hud_sparkline_day.jpg" width="260" alt="Map page with a 3-column HUD, the elevation profile, and the route drawn as a grade-colored band with chevrons up the Molenberg"></picture></a></td>
+    <td align="center"><a href="https://barber.fish/gallery/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/barberfish_fields_night.jpg"><img src="docs/screenshots/barberfish_fields_day.jpg" width="260" alt="Data page with a 3-column HUD, the elevation profile on a rolling descent, grade, elapsed time, both average speeds, route overview, and ride remaining"></picture></a></td>
   </tr>
 </table>
 
+</div>
+
+## Installing Barberfish+
+
+1. On your phone, download the latest Barberfish+
+   [barberfish.apk](https://github.com/Aryeh95/barberfish/releases/latest/download/barberfish.apk).
+2. Sideload it as [barber.fish/install](https://barber.fish/install/) describes for the official
+   app. Barberfish+ installs next to the official Barberfish rather than over it, and updates from
+   its own channel.
+
+## Credits
+
+- [Ki2](https://github.com/valterc/ki2) (MIT licence, copyright 2022 Valter C.): the look of
+  Barberfish+'s shift overlay and the way it draws over the ride screen
+
+## Contributing
+
+Bug reports, feature requests and pull requests are welcome. New features reach [Betafish](https://github.com/jpweytjens/Betafish), the beta channel, first. Extension developers can use the same code to draw their own fields: see [Building on Barberfish](https://barber.fish/developers/).
 ## Highlights
 
 - A 3- or 4-column HUD [groups any fields side by side](docs/hud.md), with zone coloring, smoothing, and formatting set per slot.
@@ -128,4 +155,6 @@ Bug reports, feature requests and pull requests are welcome on [GitHub](https://
 
 ## License
 
-Released under the [Apache License 2.0](LICENSE).
+[Apache License 2.0](LICENSE). The app also packages valhalla-mobile with Valhalla and the libraries compiled into it, NanoHTTPD, QR Code generator, and icons from Material Symbols, each under its own license; their notices are in [THIRD_PARTY_NOTICES.txt](app/src/main/assets/THIRD_PARTY_NOTICES.txt).
+
+Hammerhead and Karoo are trademarks of SRAM, LLC. Barberfish is an independent project, not made, endorsed or supported by Hammerhead or SRAM. Other product names, such as those behind the color palettes, are trademarks of their owners, who have no part in Barberfish either.

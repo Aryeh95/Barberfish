@@ -13,6 +13,7 @@ import com.jpweytjens.barberfish.datatype.shared.DoubleState
 import com.jpweytjens.barberfish.datatype.shared.FieldState
 import com.jpweytjens.barberfish.datatype.shared.HUD_UPDATE_INTERVAL_MS
 import com.jpweytjens.barberfish.datatype.shared.SlotState
+import com.jpweytjens.barberfish.datatype.shared.ViewLog
 import com.jpweytjens.barberfish.datatype.shared.cyclePreview
 import com.jpweytjens.barberfish.datatype.shared.effectiveSlot
 import com.jpweytjens.barberfish.datatype.shared.layout
@@ -100,6 +101,7 @@ class DoubleField(
         design: DataFieldDesignConfig,
         config: ViewConfig,
         context: Context,
+        log: ViewLog,
     ): RemoteViews = doubleRemoteViews(state, design, config, context)
 
     companion object {
@@ -151,6 +153,8 @@ fun doubleRemoteViews(
                     colorMode = slot.colorMode,
                     sizeConfig = config.toDoubleSlotSizeConfig(1, state.label, design, density),
                     preview = config.preview,
+                    // Graphical, so the Karoo draws nothing under it to hide.
+                    opaque = false,
                     context = context,
                 )
             }
